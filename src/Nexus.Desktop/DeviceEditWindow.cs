@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -6,12 +7,14 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Microsoft.EntityFrameworkCore;
 using Nexus.Core.Devices;
+using Nexus.Core.Operations;
 using Nexus.Infrastructure.Persistence;
 
 namespace Nexus.Desktop;
 
-/// <summary>Janela para editar nome amigavel, tipo e observacoes de um equipamento.</summary>
+/// <summary>Janela de detalhes, metadados, capacidades e historico/registro de intervencoes.</summary>
 public sealed class DeviceEditWindow : Window
 {
     private readonly InventoryItem _item;
@@ -23,25 +26,51 @@ public sealed class DeviceEditWindow : Window
     {
         AcceptsReturn = true,
         TextWrapping = TextWrapping.Wrap,
-        MinHeight = 96,
+        MinHeight = 84,
         MaxLength = InventoryService.MaxNotesLength
     };
+
+    private readonly StackPanel _capabilitiesList = new() { Spacing = 6 };
+    private readonly StackPanel _interventionsList = new() { Spacing = 8 };
+
+    private readonly ComboBox _actionType = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox _result = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly TextBox _details = new()
+    {
+        Watermark = "Descreva o diagnóstico, ajuste feito, teste ou observação técnica...",
+        MaxLength = 1000
+    };
+
     private readonly TextBlock _error = new()
     {
         Foreground = NexusTheme.Red,
         TextWrapping = TextWrapping.Wrap,
         IsVisible = false
     };
+    private readonly TextBlock _info = new()
+    {
+        Foreground = NexusTheme.Green,
+        TextWrapping = TextWrapping.Wrap,
+        IsVisible = false
+    };
     private readonly Button _save = new()
     {
-        Content = "Salvar",
+        Content = "Salvar alterações",
         Background = NexusTheme.AccentGradient,
         Foreground = Brushes.White,
-        Padding = new Thickness(20, 8),
+        Padding = new Thickness(18, 8),
+        CornerRadius = new CornerRadius(10)
+    };
+    private readonly Button _addIntervention = new()
+    {
+        Content = "Registrar intervenção",
+        Background = NexusTheme.AccentGradient,
+        Foreground = Brushes.White,
+        Padding = new Thickness(16, 8),
         CornerRadius = new CornerRadius(10)
     };
 
-    /// <summary>Abre a janela; retorna true se o usuario salvou.</summary>
+    /// <summary>Abre a janela; retorna true se houve alteracao salva no inventario ou intervencoes.</summary>
     public static async Task<bool> ShowAsync(Control anchor, InventoryItem item)
     {
         if (TopLevel.GetTopLevel(anchor) is not Window owner) return false;
@@ -54,22 +83,59 @@ public sealed class DeviceEditWindow : Window
         _item = item;
         _service = service;
 
-        Title = "Editar equipamento";
-        Width = 540;
-        SizeToContent = SizeToContent.Height;
-        CanResize = false;
+        Title = $"Equipamento — {item.IpAddress}";
+        Width = 640;
+        Height = 560;
+        MinWidth = 540;
+        MinHeight = 460;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         RequestedThemeVariant = ThemeVariant.Dark;
         Background = NexusTheme.CardBg;
 
         _name.Text = item.CustomName ?? "";
         _category.ItemsSource = DeviceCategories.All.Select(c => c.Label).ToList();
-        _category.SelectedIndex = DeviceCategories.IndexOf(item.Category);
+        _category.SelectedIndex = Math.Max(0, DeviceCategories.IndexOf(item.Category));
         _notes.Text = item.Notes ?? "";
 
-        var cancel = new Button
+        _actionType.ItemsSource = new[]
         {
-            Content = "Cancelar",
+            "Diagnóstico de rede",
+            "Teste de conectividade / porta",
+            "Alteração de IP / rede",
+            "Reset / credenciais",
+            "Atualização / configuração",
+            "Substituição de equipamento",
+            "Observação de campo"
+        };
+        _actionType.SelectedIndex = 0;
+
+        _result.ItemsSource = new[]
+        {
+            "Sucesso",
+            "Parcial",
+            "Falha",
+            "Pendente"
+        };
+        _result.SelectedIndex = 0;
+
+        var editTabContent = BuildEditTab();
+        var capabilitiesTabContent = BuildCapabilitiesTab();
+        var interventionsTabContent = BuildInterventionsTab();
+
+        var tabs = new TabControl
+        {
+            Margin = new Thickness(0, 8, 0, 0),
+            Items =
+            {
+                new TabItem { Header = "Detalhes e Edição", Content = editTabContent },
+                new TabItem { Header = "Capacidades", Content = capabilitiesTabContent },
+                new TabItem { Header = "Intervenções", Content = interventionsTabContent }
+            }
+        };
+
+        var closeBtn = new Button
+        {
+            Content = "Fechar",
             Foreground = NexusTheme.Text,
             Background = Brushes.Transparent,
             BorderBrush = NexusTheme.CardBorder,
@@ -77,51 +143,299 @@ public sealed class DeviceEditWindow : Window
             Padding = new Thickness(18, 8),
             CornerRadius = new CornerRadius(10)
         };
-        cancel.Click += (_, _) => Close(false);
-        _save.Click += (_, _) => OnSave();
+        closeBtn.Click += (_, _) => Close(false);
+        _save.Click += async (_, _) => await OnSaveMetadataAsync();
+        _addIntervention.Click += async (_, _) => await OnAddInterventionAsync();
 
-        var buttons = new StackPanel
+        var footer = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 8, 0, 0) };
+        var statusStack = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+        statusStack.Children.Add(_error);
+        statusStack.Children.Add(_info);
+        footer.Children.Add(statusStack);
+
+        var rightButtons = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
-            Spacing = 10,
-            Margin = new Thickness(0, 8, 0, 0)
+            Spacing = 10
         };
-        buttons.Children.Add(cancel);
-        buttons.Children.Add(_save);
+        Grid.SetColumn(rightButtons, 1);
+        rightButtons.Children.Add(closeBtn);
+        rightButtons.Children.Add(_save);
+        footer.Children.Add(rightButtons);
 
-        var panel = new StackPanel { Spacing = 8, Margin = new Thickness(24) };
-        panel.Children.Add(new TextBlock
+        var root = new Grid
         {
-            Text = "Editar equipamento", FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = NexusTheme.Text
+            RowDefinitions = new RowDefinitions("Auto,*,Auto"),
+            Margin = new Thickness(20)
+        };
+
+        var header = new StackPanel { Spacing = 4 };
+        header.Children.Add(new TextBlock
+        {
+            Text = string.IsNullOrWhiteSpace(item.Name) ? item.IpAddress : $"{item.Name} ({item.IpAddress})",
+            FontSize = 20,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = NexusTheme.Text
         });
-        panel.Children.Add(new TextBlock
+        header.Children.Add(new TextBlock
         {
-            Text = $"{item.IpAddress}   |   {item.MacAddress ?? "sem MAC"}   |   {item.Manufacturer ?? "fabricante desconhecido"}",
+            Text = $"MAC: {item.MacAddress ?? "sem MAC"}  •  Fabricante: {item.Manufacturer ?? "desconhecido"}  •  Nível: {DeviceTable.LevelLabel(item.Level)}  •  Rede: {item.Network}",
             Foreground = NexusTheme.Muted,
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 6)
+            FontSize = 12
         });
-        panel.Children.Add(Label("Nome amigável"));
-        panel.Children.Add(_name);
-        panel.Children.Add(Label("Tipo"));
-        panel.Children.Add(_category);
-        panel.Children.Add(Label("Observações"));
-        panel.Children.Add(_notes);
-        panel.Children.Add(_error);
-        panel.Children.Add(buttons);
-        Content = panel;
+
+        root.Children.Add(header);
+        Grid.SetRow(tabs, 1);
+        root.Children.Add(tabs);
+        Grid.SetRow(footer, 2);
+        root.Children.Add(footer);
+
+        Content = root;
+        Opened += async (_, _) => await LoadDeviceDetailsAsync();
     }
 
-    private static TextBlock Label(string text) => new()
+    private Control BuildEditTab()
     {
-        Text = text, Foreground = NexusTheme.Muted, FontSize = 13, Margin = new Thickness(0, 6, 0, 0)
-    };
+        var panel = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            Content = new StackPanel
+            {
+                Spacing = 8,
+                Margin = new Thickness(4, 12, 4, 8),
+                Children =
+                {
+                    Label("Nome amigável"),
+                    _name,
+                    Label("Tipo"),
+                    _category,
+                    Label("Observações"),
+                    _notes
+                }
+            }
+        };
+        return panel;
+    }
 
-    private async void OnSave()
+    private Control BuildCapabilitiesTab()
+    {
+        return new ScrollViewer
+        {
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            Content = new StackPanel
+            {
+                Spacing = 8,
+                Margin = new Thickness(4, 12, 4, 8),
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = "Capacidades registradas para este equipamento",
+                        Foreground = NexusTheme.Muted,
+                        FontSize = 13
+                    },
+                    _capabilitiesList
+                }
+            }
+        };
+    }
+
+    private Control BuildInterventionsTab()
+    {
+        var formGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,150,Auto"),
+            ColumnSpacing = 8,
+            RowSpacing = 8,
+            RowDefinitions = new RowDefinitions("Auto,Auto")
+        };
+
+        var actionStack = new StackPanel { Spacing = 4 };
+        actionStack.Children.Add(Label("Tipo de intervenção"));
+        actionStack.Children.Add(_actionType);
+
+        var resultStack = new StackPanel { Spacing = 4 };
+        resultStack.Children.Add(Label("Resultado"));
+        resultStack.Children.Add(_result);
+
+        Grid.SetColumn(resultStack, 1);
+        Grid.SetColumn(_addIntervention, 2);
+        _addIntervention.VerticalAlignment = VerticalAlignment.Bottom;
+
+        formGrid.Children.Add(actionStack);
+        formGrid.Children.Add(resultStack);
+        formGrid.Children.Add(_addIntervention);
+
+        var detailsStack = new StackPanel { Spacing = 4 };
+        detailsStack.Children.Add(Label("Detalhes / observação da ação"));
+        detailsStack.Children.Add(_details);
+        Grid.SetRow(detailsStack, 1);
+        Grid.SetColumnSpan(detailsStack, 3);
+        formGrid.Children.Add(detailsStack);
+
+        var formCard = new Border
+        {
+            Background = NexusTheme.TableHeaderBg,
+            BorderBrush = NexusTheme.CardBorder,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(12),
+            Margin = new Thickness(4, 12, 4, 8),
+            Child = formGrid
+        };
+
+        var historyScroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            Content = _interventionsList,
+            Margin = new Thickness(4, 4, 4, 8)
+        };
+
+        var container = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        container.Children.Add(formCard);
+        Grid.SetRow(historyScroll, 1);
+        container.Children.Add(historyScroll);
+        return container;
+    }
+
+    private async Task LoadDeviceDetailsAsync()
+    {
+        try
+        {
+            await using var db = NexusDatabase.CreateContext();
+
+            List<DeviceCapability> caps = await db.DeviceCapabilities
+                .AsNoTracking()
+                .Where(c => c.DeviceId == _item.Id)
+                .OrderBy(c => c.Name)
+                .ToListAsync();
+
+            List<Intervention> interventions = await db.Interventions
+                .AsNoTracking()
+                .Where(i => i.DeviceId == _item.Id)
+                .OrderByDescending(i => i.Timestamp)
+                .ToListAsync();
+
+            RenderCapabilities(caps);
+            RenderInterventions(interventions);
+        }
+        catch (Exception ex)
+        {
+            ShowError("Falha ao carregar detalhes do banco: " + ex.Message);
+        }
+    }
+
+    private void RenderCapabilities(IReadOnlyList<DeviceCapability> caps)
+    {
+        _capabilitiesList.Children.Clear();
+        if (caps.Count == 0)
+        {
+            _capabilitiesList.Children.Add(new TextBlock
+            {
+                Text = "Nenhuma capacidade registrada para este equipamento ainda.",
+                Foreground = NexusTheme.Muted,
+                Margin = new Thickness(0, 8, 0, 0)
+            });
+            return;
+        }
+
+        foreach (var cap in caps)
+        {
+            string statusText = cap.IsTested
+                ? (cap.IsAvailable ? "Confirmada e disponível" : "Testada / indisponível")
+                : (cap.IsAvailable ? "Disponível (não testada)" : "Não confirmada");
+
+            var card = new Border
+            {
+                Background = NexusTheme.TableHeaderBg,
+                BorderBrush = NexusTheme.RowBorder,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 8),
+                Child = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+                    Children =
+                    {
+                        new TextBlock { Text = cap.Name, Foreground = NexusTheme.Text, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+                        new TextBlock { Text = statusText, Foreground = NexusTheme.Muted, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, [Grid.ColumnProperty] = 1 }
+                    }
+                }
+            };
+            _capabilitiesList.Children.Add(card);
+        }
+    }
+
+    private void RenderInterventions(IReadOnlyList<Intervention> items)
+    {
+        _interventionsList.Children.Clear();
+        if (items.Count == 0)
+        {
+            _interventionsList.Children.Add(new TextBlock
+            {
+                Text = "Nenhuma intervenção registrada para este equipamento até o momento.",
+                Foreground = NexusTheme.Muted,
+                Margin = new Thickness(0, 8, 0, 0)
+            });
+            return;
+        }
+
+        foreach (var item in items)
+        {
+            var stack = new StackPanel { Spacing = 4 };
+            var topLine = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+            topLine.Children.Add(new TextBlock
+            {
+                Text = item.Timestamp.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
+                Foreground = NexusTheme.Muted,
+                FontSize = 12
+            });
+            topLine.Children.Add(new TextBlock
+            {
+                Text = item.ActionType,
+                Foreground = NexusTheme.Text,
+                FontWeight = FontWeight.SemiBold
+            });
+            topLine.Children.Add(new TextBlock
+            {
+                Text = $"[{item.Result}]",
+                Foreground = string.Equals(item.Result, "Sucesso", StringComparison.OrdinalIgnoreCase)
+                    ? NexusTheme.Green
+                    : NexusTheme.Muted,
+                FontWeight = FontWeight.SemiBold,
+                FontSize = 12
+            });
+
+            stack.Children.Add(topLine);
+            if (!string.IsNullOrWhiteSpace(item.Details))
+            {
+                stack.Children.Add(new TextBlock
+                {
+                    Text = item.Details,
+                    Foreground = NexusTheme.Text,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 13
+                });
+            }
+
+            _interventionsList.Children.Add(new Border
+            {
+                Background = NexusTheme.TableHeaderBg,
+                BorderBrush = NexusTheme.RowBorder,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 10),
+                Child = stack
+            });
+        }
+    }
+
+    private async Task OnSaveMetadataAsync()
     {
         _save.IsEnabled = false;
-        _error.IsVisible = false;
+        ClearMessages();
         try
         {
             string category = DeviceCategories.All[Math.Max(0, _category.SelectedIndex)].Key;
@@ -137,12 +451,82 @@ public sealed class DeviceEditWindow : Window
         {
             ShowError(ex.Message);
         }
-        _save.IsEnabled = true;
+        finally
+        {
+            _save.IsEnabled = true;
+        }
+    }
+
+    private async Task OnAddInterventionAsync()
+    {
+        _addIntervention.IsEnabled = false;
+        ClearMessages();
+        try
+        {
+            string actionType = _actionType.SelectedItem as string ?? "Observação de campo";
+            string result = _result.SelectedItem as string ?? "Sucesso";
+            string? details = string.IsNullOrWhiteSpace(_details.Text) ? null : _details.Text.Trim();
+
+            await using var db = NexusDatabase.CreateContext();
+            bool exists = await db.Devices.AnyAsync(d => d.Id == _item.Id);
+            if (!exists)
+            {
+                ShowError("Este equipamento não existe mais no banco.");
+                return;
+            }
+
+            var intervention = new Intervention
+            {
+                Id = Guid.NewGuid(),
+                DeviceId = _item.Id,
+                ActionType = actionType,
+                Result = result,
+                Details = details,
+                Timestamp = DateTime.UtcNow
+            };
+
+            db.Interventions.Add(intervention);
+            await db.SaveChangesAsync();
+
+            _details.Text = "";
+            ShowInfo("Intervenção salva no histórico do equipamento.");
+            await LoadDeviceDetailsAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError("Não foi possível registrar a intervenção: " + ex.Message);
+        }
+        finally
+        {
+            _addIntervention.IsEnabled = true;
+        }
+    }
+
+    private static TextBlock Label(string text) => new()
+    {
+        Text = text,
+        Foreground = NexusTheme.Muted,
+        FontSize = 13,
+        Margin = new Thickness(0, 4, 0, 0)
+    };
+
+    private void ClearMessages()
+    {
+        _error.IsVisible = false;
+        _info.IsVisible = false;
     }
 
     private void ShowError(string message)
     {
+        _info.IsVisible = false;
         _error.Text = message;
         _error.IsVisible = true;
+    }
+
+    private void ShowInfo(string message)
+    {
+        _error.IsVisible = false;
+        _info.Text = message;
+        _info.IsVisible = true;
     }
 }

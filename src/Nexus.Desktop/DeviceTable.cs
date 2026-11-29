@@ -14,7 +14,7 @@ namespace Nexus.Desktop;
 /// <summary>Tabela de equipamentos no visual do Nexus (montada em codigo, sem pacotes extras).</summary>
 public sealed class DeviceTable : UserControl
 {
-    private const string Columns = "18,130,160,*,130,120,160,76";
+    private const string Columns = "18,125,150,*,120,115,115,150,76";
 
     private readonly StackPanel _rows = new();
 
@@ -46,7 +46,15 @@ public sealed class DeviceTable : UserControl
         Content = root;
     }
 
-    /// <summary>Filtra por IP, MAC, nome, fabricante, tipo ou observacoes (sem diferenciar maiusculas).</summary>
+    public static string LevelLabel(IntegrationLevel level) => level switch
+    {
+        IntegrationLevel.Discovered => "Descoberto",
+        IntegrationLevel.Integrated => "Integrado",
+        IntegrationLevel.Controllable => "Controlável",
+        _ => level.ToString()
+    };
+
+    /// <summary>Filtra por IP, MAC, nome, fabricante, tipo, nivel ou observacoes (sem diferenciar maiusculas).</summary>
     public static IReadOnlyList<InventoryItem> Filter(IReadOnlyList<InventoryItem> items, string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return items;
@@ -54,7 +62,8 @@ public sealed class DeviceTable : UserControl
         bool Has(string? s) => s is not null && s.Contains(t, StringComparison.OrdinalIgnoreCase);
         return items.Where(i =>
             Has(i.IpAddress) || Has(i.MacAddress) || Has(i.Name) || Has(i.Manufacturer) ||
-            Has(i.Category) || Has(DeviceCategories.Label(i.Category)) || Has(i.Notes)).ToList();
+            Has(i.Category) || Has(DeviceCategories.Label(i.Category)) ||
+            Has(LevelLabel(i.Level)) || Has(i.Level.ToString()) || Has(i.Notes)).ToList();
     }
 
     public void SetItems(IReadOnlyList<InventoryItem> items)
@@ -92,7 +101,7 @@ public sealed class DeviceTable : UserControl
     private static Grid BuildHeaderGrid()
     {
         var g = NewGrid();
-        string[] titles = { "", "IP", "MAC Address", "Fabricante", "Tipo", "Status", "Última Atividade", "" };
+        string[] titles = { "", "IP", "MAC Address", "Fabricante", "Tipo", "Nível", "Status", "Última Atividade", "" };
         for (int i = 1; i < titles.Length; i++) Put(g, Txt(titles[i], NexusTheme.Muted, true), i);
         return g;
     }
@@ -128,10 +137,11 @@ public sealed class DeviceTable : UserControl
         Put(g, NameCell(i), 3);
         Put(g, Txt(DeviceCategories.Label(i.Category),
             i.Category == DeviceCategories.Unknown ? NexusTheme.Muted : NexusTheme.Text), 4);
-        Put(g, StatusPill(i.Status), 5);
+        Put(g, Txt(LevelLabel(i.Level), NexusTheme.Muted), 5);
+        Put(g, StatusPill(i.Status), 6);
 
         string seen = i.LastSeenUtc?.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss") ?? "-";
-        Put(g, Txt(seen, NexusTheme.Muted), 6);
+        Put(g, Txt(seen, NexusTheme.Muted), 7);
 
         var edit = new Button
         {
@@ -142,7 +152,7 @@ public sealed class DeviceTable : UserControl
         };
         edit.Classes.Add("ghost");
         edit.Click += (_, _) => EditRequested?.Invoke(i);
-        Put(g, edit, 7);
+        Put(g, edit, 8);
 
         var row = new Border
         {
