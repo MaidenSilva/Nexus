@@ -23,5 +23,8 @@
     <ProjectReference Include="..\Nexus.Discovery\Nexus.Discovery.csproj" />
     <ProjectReference Include="..\Nexus.Infrastructure\Nexus.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
 

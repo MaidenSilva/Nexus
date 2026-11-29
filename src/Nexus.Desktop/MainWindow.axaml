@@ -69,10 +69,15 @@
   <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- Barra superior -->
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="24,14,24,6">
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" Margin="24,14,24,6">
+      <Button x:Name="HeaderSettings" Grid.Column="3" Margin="20,0,0,0" VerticalAlignment="Center"
+              Background="Transparent" Foreground="{x:Static local:NexusTheme.Muted}" Padding="8" ToolTip.Tip="Configurações">
+        <PathIcon Data="M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3Z M12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8Z" Width="20" Height="20"/>
+      </Button>
       <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-        <!-- Logo geometrico hexagonal facetado em N vermelho -->
-        <Canvas Width="48" Height="48" VerticalAlignment="Center">
+        <!-- Logo: usa Assets\logo.png quando existir; senao, o desenho vetorial abaixo -->
+        <Image x:Name="LogoImage" Width="56" Height="56" IsVisible="False" VerticalAlignment="Center"/>
+        <Canvas x:Name="LogoVector" Width="48" Height="48" VerticalAlignment="Center">
           <!-- Face externa esquerda (vermelho intenso) -->
           <Polygon Points="24,3 8,12 8,36 15,40 15,17 24,12" Fill="#DF233B"/>
           <!-- Dobra superior esquerda -->
@@ -109,6 +114,27 @@
 
       <Border Classes="card" Padding="12">
         <Grid RowDefinitions="*,Auto">
+          <Canvas Grid.RowSpan="2" Width="205" Height="190" HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0.9">
+            <Line StartPoint="20,150" EndPoint="62,112" Stroke="#559B6BDB" StrokeThickness="1"/>
+            <Line StartPoint="62,112" EndPoint="110,140" Stroke="#66E5243B" StrokeThickness="1"/>
+            <Line StartPoint="110,140" EndPoint="150,98" Stroke="#559B6BDB" StrokeThickness="1"/>
+            <Line StartPoint="150,98" EndPoint="192,132" Stroke="#66E5243B" StrokeThickness="1"/>
+            <Line StartPoint="62,112" EndPoint="96,70" Stroke="#559B6BDB" StrokeThickness="1"/>
+            <Line StartPoint="96,70" EndPoint="150,98" Stroke="#66E5243B" StrokeThickness="1"/>
+            <Line StartPoint="96,70" EndPoint="175,50" Stroke="#559B6BDB" StrokeThickness="1"/>
+            <Line StartPoint="150,98" EndPoint="175,50" Stroke="#66E5243B" StrokeThickness="1"/>
+            <Line StartPoint="40,60" EndPoint="96,70" Stroke="#559B6BDB" StrokeThickness="1"/>
+            <Line StartPoint="40,60" EndPoint="62,112" Stroke="#66E5243B" StrokeThickness="1"/>
+            <Line StartPoint="110,140" EndPoint="192,132" Stroke="#559B6BDB" StrokeThickness="1"/>
+            <Ellipse Canvas.Left="17" Canvas.Top="147" Width="6" Height="6" Fill="#E5243B"/>
+            <Ellipse Canvas.Left="59" Canvas.Top="109" Width="6" Height="6" Fill="#9B6BDB"/>
+            <Ellipse Canvas.Left="107" Canvas.Top="137" Width="6" Height="6" Fill="#E5243B"/>
+            <Ellipse Canvas.Left="147" Canvas.Top="95" Width="6" Height="6" Fill="#9B6BDB"/>
+            <Ellipse Canvas.Left="189" Canvas.Top="129" Width="6" Height="6" Fill="#E5243B"/>
+            <Ellipse Canvas.Left="93" Canvas.Top="67" Width="6" Height="6" Fill="#E5243B"/>
+            <Ellipse Canvas.Left="172" Canvas.Top="47" Width="6" Height="6" Fill="#9B6BDB"/>
+            <Ellipse Canvas.Left="37" Canvas.Top="57" Width="6" Height="6" Fill="#9B6BDB"/>
+          </Canvas>
           <StackPanel>
             <Button x:Name="NavDashboard" Classes="nav active">
               <StackPanel Orientation="Horizontal" Spacing="14">

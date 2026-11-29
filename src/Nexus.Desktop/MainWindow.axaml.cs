@@ -42,7 +42,23 @@ public partial class MainWindow : Window
         UpdateClock();
         Closed += (_, _) => _timer.Stop();
 
+        LoadLogo();
+        HeaderSettings.Click += async (_, _) => await ShowAsync(NavSettings);
+
         _ = ShowAsync(NavDashboard);
+    }
+
+    private void LoadLogo()
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "logo.png");
+            if (!System.IO.File.Exists(path)) return;
+            LogoImage.Source = new Avalonia.Media.Imaging.Bitmap(path);
+            LogoImage.IsVisible = true;
+            LogoVector.IsVisible = false;
+        }
+        catch { /* sem logo em arquivo: fica o desenho vetorial */ }
     }
 
     private void Register(Button button, Func<Control> factory)

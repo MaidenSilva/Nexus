@@ -29,7 +29,7 @@
         <Border Grid.Column="0" Classes="card" Background="{x:Static local:NexusTheme.CardRedBg}" Margin="0,0,8,0">
           <Grid ColumnDefinitions="Auto,*">
             <Border Width="60" Height="60" CornerRadius="30" Background="{x:Static local:NexusTheme.IconRedBg}" VerticalAlignment="Center" Margin="0,0,14,0">
-              <PathIcon Data="M4 6H20V11H4Z M4 13H20V18H4Z" Width="26" Height="26" Foreground="{x:Static local:NexusTheme.Accent}"/>
+              <PathIcon Data="M3 12H21V19H3Z M6 15V17H8V15Z M10 15V17H12V15Z M5 5H7V12H5Z M17 5H19V12H17Z" Width="30" Height="30" Foreground="#C8C2DC"/>
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBlock x:Name="TotalText" Text="0" FontSize="32" FontWeight="Bold" Foreground="{x:Static local:NexusTheme.Text}"/>
@@ -42,7 +42,7 @@
         <Border Grid.Column="1" Classes="card" Background="{x:Static local:NexusTheme.CardPurpleBg}" Margin="4,0,4,0">
           <Grid ColumnDefinitions="Auto,*">
             <Border Width="60" Height="60" CornerRadius="30" Background="{x:Static local:NexusTheme.IconPurpleBg}" VerticalAlignment="Center" Margin="0,0,14,0">
-              <PathIcon Data="M4 5H20V15H4Z M8 19H16" Width="26" Height="26" Foreground="{x:Static local:NexusTheme.Purple}"/>
+              <PathIcon Data="M3 4H21V16H3Z M5 6V14H19V6Z M9 18H15V20H9Z" Width="30" Height="30" Foreground="#B7A6E6"/>
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBlock x:Name="OnlineText" Text="0" FontSize="32" FontWeight="Bold" Foreground="{x:Static local:NexusTheme.Text}"/>
@@ -55,7 +55,7 @@
         <Border Grid.Column="2" Classes="card" Background="{x:Static local:NexusTheme.CardPurpleBg}" Margin="4,0,4,0">
           <Grid ColumnDefinitions="Auto,*">
             <Border Width="60" Height="60" CornerRadius="30" Background="{x:Static local:NexusTheme.IconPurpleBg}" VerticalAlignment="Center" Margin="0,0,14,0">
-              <PathIcon Data="M12 18A2 2 0 1 1 12 22A2 2 0 1 1 12 18Z M5 13A10 10 0 0 1 19 13 M8.5 16A5 5 0 0 1 15.5 16" Width="26" Height="26" Foreground="{x:Static local:NexusTheme.Purple}"/>
+              <Path Data="M2 9C7 4 17 4 22 9 M5.5 12.5C9 9.5 15 9.5 18.5 12.5 M9 16C11 14.3 13 14.3 15 16 M12 19.5H12.01" Stroke="#A06CE0" StrokeThickness="2.4" StrokeLineCap="Round" Stretch="Uniform" Width="28" Height="28"/>
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBlock x:Name="OfflineText" Text="0" FontSize="32" FontWeight="Bold" Foreground="{x:Static local:NexusTheme.Text}"/>
@@ -68,7 +68,7 @@
         <Border Grid.Column="3" Classes="card" Background="{x:Static local:NexusTheme.CardGreenBg}" Margin="8,0,0,0">
           <Grid ColumnDefinitions="Auto,*">
             <Border Width="60" Height="60" CornerRadius="30" Background="{x:Static local:NexusTheme.IconGreenBg}" VerticalAlignment="Center" Margin="0,0,14,0">
-              <PathIcon Data="M12 2L20 5V11C20 16 16.5 20 12 22C7.5 20 4 16 4 11V5Z M10.5 15L7.5 12L8.6 10.9L10.5 12.8L15.4 7.9L16.5 9Z" Width="26" Height="26" Foreground="{x:Static local:NexusTheme.Green}"/>
+              <PathIcon Data="M12 2L20 5V11C20 16 16.5 20 12 22C7.5 20 4 16 4 11V5Z M16.5 9L15.4 7.9L10.5 12.8L8.6 10.9L7.5 12L10.5 15Z" Width="30" Height="30" Foreground="{x:Static local:NexusTheme.Green}"/>
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
               <TextBlock x:Name="AlertsText" Text="100%" FontSize="32" FontWeight="Bold" Foreground="{x:Static local:NexusTheme.Text}"/>
@@ -111,13 +111,23 @@
           <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
               <Border Width="4" Height="20" CornerRadius="2" Background="{x:Static local:NexusTheme.Accent}"/>
+              <PathIcon Data="M3 4H21V16H3Z M5 6V14H19V6Z M9 18H15V20H9Z" Width="20" Height="20" Foreground="#C8C2DC"/>
               <TextBlock Classes="h2" Text="Inventário de Dispositivos"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <TextBlock Text="Buscar:" VerticalAlignment="Center" Foreground="{x:Static local:NexusTheme.Muted}"/>
-              <TextBox x:Name="SearchBox" Width="240" ToolTip.Tip="Buscar por IP, MAC, hostname, fabricante ou tipo"/>
+              <!-- busca -->
+              <TextBox x:Name="SearchBox" Width="300" CornerRadius="18" PlaceholderText="Buscar dispositivo..." ToolTip.Tip="Buscar por IP, MAC, hostname, fabricante ou tipo">
+                <TextBox.InnerLeftContent>
+                  <PathIcon Data="M10 3A7 7 0 1 1 10 17A7 7 0 1 1 10 3Z M10 6A4 4 0 1 0 10 14A4 4 0 1 0 10 6Z M15 16L16.5 14.5L22 20L20.5 21.5Z" Width="14" Height="14" Margin="12,0,4,0" Foreground="{x:Static local:NexusTheme.Muted}"/>
+                </TextBox.InnerLeftContent>
+              </TextBox>
             </StackPanel>
-            <Button x:Name="RefreshButton" Grid.Column="2" Classes="ghost" Content="Atualizar" Margin="10,0,0,0"/>
+            <Button x:Name="RefreshButton" Grid.Column="2" Classes="ghost" Margin="10,0,0,0">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="M17.65 6.35A8 8 0 1 0 19.73 14H17.65A6 6 0 1 1 12 6C13.66 6 15.14 6.69 16.22 7.78L13 11H20V4Z" Width="14" Height="14"/>
+                <TextBlock Text="Atualizar" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
           </Grid>
           <ContentControl x:Name="TableHost" Grid.Row="1"/>
         </Grid>
