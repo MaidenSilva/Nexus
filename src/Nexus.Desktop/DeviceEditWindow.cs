@@ -61,6 +61,16 @@ public sealed class DeviceEditWindow : Window
         Padding = new Thickness(18, 8),
         CornerRadius = new CornerRadius(10)
     };
+    private readonly Button _clearIntervention = new()
+    {
+        Content = "Limpar",
+        Background = Brushes.Transparent,
+        BorderBrush = NexusTheme.CardBorder,
+        BorderThickness = new Thickness(1),
+        Foreground = NexusTheme.Muted,
+        Padding = new Thickness(14, 8),
+        CornerRadius = new CornerRadius(10)
+    };
     private readonly Button _addIntervention = new()
     {
         Content = "Registrar intervenção",
@@ -146,6 +156,7 @@ public sealed class DeviceEditWindow : Window
         closeBtn.Click += (_, _) => Close(false);
         _save.Click += async (_, _) => await OnSaveMetadataAsync();
         _addIntervention.Click += async (_, _) => await OnAddInterventionAsync();
+        _clearIntervention.Click += (_, _) => ClearInterventionForm();
 
         var footer = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 8, 0, 0) };
         var statusStack = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
@@ -246,7 +257,7 @@ public sealed class DeviceEditWindow : Window
     {
         var formGrid = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("*,150,Auto"),
+            ColumnDefinitions = new ColumnDefinitions("*,150,Auto,Auto"),
             ColumnSpacing = 8,
             RowSpacing = 8,
             RowDefinitions = new RowDefinitions("Auto,Auto")
@@ -261,18 +272,21 @@ public sealed class DeviceEditWindow : Window
         resultStack.Children.Add(_result);
 
         Grid.SetColumn(resultStack, 1);
-        Grid.SetColumn(_addIntervention, 2);
+        Grid.SetColumn(_clearIntervention, 2);
+        _clearIntervention.VerticalAlignment = VerticalAlignment.Bottom;
+        Grid.SetColumn(_addIntervention, 3);
         _addIntervention.VerticalAlignment = VerticalAlignment.Bottom;
 
         formGrid.Children.Add(actionStack);
         formGrid.Children.Add(resultStack);
+        formGrid.Children.Add(_clearIntervention);
         formGrid.Children.Add(_addIntervention);
 
         var detailsStack = new StackPanel { Spacing = 4 };
         detailsStack.Children.Add(Label("Detalhes / observação da ação"));
         detailsStack.Children.Add(_details);
         Grid.SetRow(detailsStack, 1);
-        Grid.SetColumnSpan(detailsStack, 3);
+        Grid.SetColumnSpan(detailsStack, 4);
         formGrid.Children.Add(detailsStack);
 
         var formCard = new Border
@@ -408,7 +422,31 @@ public sealed class DeviceEditWindow : Window
                 FontSize = 12
             });
 
-            stack.Children.Add(topLine);
+            var deleteBtn = new Button
+            {
+                Content = "Excluir",
+                Background = Brushes.Transparent,
+                BorderBrush = NexusTheme.CardBorder,
+                BorderThickness = new Thickness(1),
+                Foreground = NexusTheme.Muted,
+                Padding = new Thickness(10, 3),
+                CornerRadius = new CornerRadius(6),
+                FontSize = 12
+            };
+            Guid interventionId = item.Id;
+            deleteBtn.Click += async (_, _) => await DeleteInterventionAsync(interventionId);
+
+            var headerGrid = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+                ColumnSpacing = 8
+            };
+            topLine.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+            Grid.SetColumn(deleteBtn, 1);
+            headerGrid.Children.Add(topLine);
+            headerGrid.Children.Add(deleteBtn);
+
+            stack.Children.Add(headerGrid);
             if (!string.IsNullOrWhiteSpace(item.Details))
             {
                 stack.Children.Add(new TextBlock
@@ -457,6 +495,38 @@ public sealed class DeviceEditWindow : Window
         }
     }
 
+    private void ClearInterventionForm()
+    {
+        ClearMessages();
+        _details.Text = string.Empty;
+        if (_actionType.ItemCount > 0) _actionType.SelectedIndex = 0;
+        if (_result.ItemCount > 0) _result.SelectedIndex = 0;
+        _details.Focus();
+    }
+    private async Task DeleteInterventionAsync(Guid interventionId)
+    {
+        ClearMessages();
+        try
+        {
+            await using var db = NexusDatabase.CreateContext();
+            Intervention? entity = await db.Interventions.FirstOrDefaultAsync(i => i.Id == interventionId);
+            if (entity is null)
+            {
+                ShowInfo("Intervenção já não existe no histórico.");
+                await LoadDeviceDetailsAsync();
+                return;
+            }
+
+            db.Interventions.Remove(entity);
+            await db.SaveChangesAsync();
+            ShowInfo("Intervenção removida do histórico.");
+            await LoadDeviceDetailsAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError("Não foi possível excluir a intervenção: " + ex.Message);
+        }
+    }
     private async Task OnAddInterventionAsync()
     {
         _addIntervention.IsEnabled = false;
