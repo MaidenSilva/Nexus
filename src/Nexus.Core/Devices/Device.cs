@@ -30,6 +30,7 @@ public sealed class Device
     public string? Model { get; set; }
     public string? Firmware { get; set; }
     public string Category { get; set; } = "Unknown";
+    public string? Notes { get; set; }
     public DeviceStatus Status { get; set; } = DeviceStatus.Unknown;
     public IdentificationConfidence Confidence { get; set; } = IdentificationConfidence.DetectedOnly;
     public IntegrationLevel Level { get; set; } = IntegrationLevel.Discovered;

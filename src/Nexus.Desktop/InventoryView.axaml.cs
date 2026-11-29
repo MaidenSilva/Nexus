@@ -47,8 +47,13 @@ public partial class InventoryView : UserControl, IRefreshableView
 
         int online = _items.Count(i => i.Status == DeviceStatus.Online);
         int offline = _items.Count(i => i.Status == DeviceStatus.Offline);
+        int repeatedIpCount = _items.Count(i => _items.Count(x =>
+            string.Equals(x.Network, i.Network, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(x.IpAddress, i.IpAddress, StringComparison.OrdinalIgnoreCase)) > 1);
+        string repeatedPart = repeatedIpCount > 0 ? $", {repeatedIpCount} com IP repetido" : string.Empty;
         SummaryText.Text = _items.Count == 0
             ? "Nenhum equipamento salvo ainda."
-            : $"Mostrando {filtered.Count} de {_items.Count} equipamentos  ({online} online, {offline} offline)  -  dê duplo clique em uma linha para editar";
+            : $"Mostrando {filtered.Count} de {_items.Count} equipamentos  ({online} online, {offline} offline{repeatedPart})  -  dê duplo clique em uma linha para editar";
     }
 }
+

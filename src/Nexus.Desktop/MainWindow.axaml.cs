@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         AppServices.Initialize();
+        MonitorServices.Start();
 
         Register(NavDashboard, () => new DashboardView());
         Register(NavInventory, () => new InventoryView());
@@ -88,3 +89,4 @@ public partial class MainWindow : Window
         NetDot.Fill = net ? NexusTheme.Green : NexusTheme.Red;
     }
 }
+

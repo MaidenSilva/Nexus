@@ -7,33 +7,44 @@ namespace Nexus.Infrastructure.Persistence;
 
 /// <summary>
 /// Acesso ao banco local (SQLite). Arquivo em %LocalAppData%\Nexus\nexus.db.
-/// Fase atual: o esquema e criado com EnsureCreated. Se o esquema mudar durante o desenvolvimento,
-/// apague o nexus.db. Migracoes versionadas entram antes do MVP ser distribuido.
+/// Banco novo: criado pelo EF na versao atual. Banco existente: atualizado pelo SchemaMigrator (sem perder dados).
 /// </summary>
 public static class NexusDatabase
 {
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nexus", "nexus.db");
 
+    public static string ConnectionString(string? path = null) => new SqliteConnectionStringBuilder
+    {
+        DataSource = path ?? DefaultPath,
+        Pooling = false // nao deixa o arquivo preso (facilita backup, testes e atualizacoes)
+    }.ToString();
+
     public static NexusDbContext CreateContext(string? path = null)
     {
-        path ??= DefaultPath;
-        // Pooling desligado: nao deixa o arquivo preso (facilita backup, testes e atualizacoes).
-        var connectionString = new SqliteConnectionStringBuilder
-        {
-            DataSource = path,
-            Pooling = false
-        }.ToString();
-
-        var options = new DbContextOptionsBuilder<NexusDbContext>().UseSqlite(connectionString).Options;
+        var options = new DbContextOptionsBuilder<NexusDbContext>().UseSqlite(ConnectionString(path)).Options;
         return new NexusDbContext(options);
     }
 
+    /// <summary>Cria o banco se nao existir, ou atualiza o esquema se for de uma versao anterior.</summary>
     public static void EnsureCreated(string? path = null)
     {
         path ??= DefaultPath;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        using var db = CreateContext(path);
-        db.Database.EnsureCreated();
+        var cs = ConnectionString(path);
+
+        if (SchemaMigrator.HasUserTables(cs))
+        {
+            SchemaMigrator.Upgrade(cs);
+        }
+        else
+        {
+            using (var db = CreateContext(path)) db.Database.EnsureCreated();
+            SchemaMigrator.SetVersion(cs, SchemaMigrator.CurrentVersion);
+        }
+
+        SchemaMigrator.TryEnableWal(cs);
     }
+
+    public static int GetSchemaVersion(string? path = null) => SchemaMigrator.GetVersion(ConnectionString(path));
 }

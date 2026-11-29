@@ -85,7 +85,7 @@ public partial class DiscoveryView : UserControl
             try
             {
                 var observed = found.Select(h => new ObservedHost(
-                    h.Address.ToString(), h.Mac, h.Vendor, h.Confidence, h.PingAlive, h.RoundTripMs)).ToList();
+                    h.Address.ToString(), h.Mac, h.Vendor, h.Confidence, h.PingAlive, h.RoundTripMs, h.Hostname)).ToList();
                 var saved = await AppServices.Inventory.SaveScanAsync(networkKey, observed);
                 text += $" Inventario: {saved.Added} novos, {saved.Updated} atualizados, {saved.MarkedOffline} marcados offline.";
             }
@@ -123,3 +123,4 @@ public partial class DiscoveryView : UserControl
         return $"{h.Address,-16} {h.Mac ?? "-",-17}  {ping,-9} {vendor,-38} {level}";
     }
 }
+

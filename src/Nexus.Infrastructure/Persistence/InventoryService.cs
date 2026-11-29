@@ -27,7 +27,8 @@ public sealed record InventoryItem(
     DateTime FirstSeenUtc,
     DateTime? LastSeenUtc,
     string? CustomName = null,
-    string? Notes = null);
+    string? Notes = null,
+    string? Hostname = null);
 
 /// <summary>Dados que o usuario edita a mao. O scan nunca sobrescreve estes campos.</summary>
 public sealed record DeviceMetadata(string? CustomName, string Category, string? Notes);
@@ -66,12 +67,15 @@ public sealed class InventoryService
             var dev = Find(existing, h, seen);
             if (dev is null)
             {
+                var initialSuggestion = DeviceCategorySuggester.Suggest(h.Mac, h.Vendor, h.Hostname);
                 dev = new DeviceEntity
                 {
                     NetworkId = network.Id,
                     IpAddress = h.IpAddress,
                     MacAddress = h.Mac,
+                    Hostname = h.Hostname,
                     Manufacturer = h.Vendor,
+                    Category = initialSuggestion.Category,
                     Confidence = h.Confidence,
                     Status = DeviceStatus.Online,
                     FirstSeenUtc = now,
@@ -85,6 +89,7 @@ public sealed class InventoryService
             {
                 dev.IpAddress = h.IpAddress;
                 dev.MacAddress ??= h.Mac;
+                if (!string.IsNullOrWhiteSpace(h.Hostname)) dev.Hostname = h.Hostname;
                 dev.Status = DeviceStatus.Online;
                 dev.LastSeenUtc = now;
 
@@ -93,6 +98,13 @@ public sealed class InventoryService
                     dev.Manufacturer = h.Vendor;
                 if (h.Confidence > dev.Confidence)
                     dev.Confidence = h.Confidence;
+
+                if (string.Equals(dev.Category, DeviceCategories.Unknown, StringComparison.Ordinal))
+                {
+                    var suggestion = DeviceCategorySuggester.Suggest(dev.MacAddress, dev.Manufacturer, dev.Hostname);
+                    if (!string.Equals(suggestion.Category, DeviceCategories.Unknown, StringComparison.Ordinal))
+                        dev.Category = suggestion.Category;
+                }
 
                 updated++;
             }
@@ -133,7 +145,8 @@ public sealed class InventoryService
                 DateTime.SpecifyKind(d.FirstSeenUtc, DateTimeKind.Utc),
                 d.LastSeenUtc is null ? null : DateTime.SpecifyKind(d.LastSeenUtc.Value, DateTimeKind.Utc),
                 d.CustomName,
-                d.Notes))
+                d.Notes,
+                d.Hostname))
             .OrderBy(i => i.Network)
             .ThenBy(i => IpSortKey(i.IpAddress))
             .ToList();
@@ -217,3 +230,6 @@ public sealed class InventoryService
             ? BinaryPrimitives.ReadUInt32BigEndian(a.GetAddressBytes())
             : uint.MaxValue;
 }
+
+
+

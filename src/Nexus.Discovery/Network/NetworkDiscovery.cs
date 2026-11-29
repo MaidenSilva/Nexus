@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Nexus.Core.Devices;
@@ -15,12 +16,15 @@ public sealed record DiscoveredHost(
     long RoundTripMs,
     string? Mac,
     string? Vendor,
-    IdentificationConfidence Confidence);
+    IdentificationConfidence Confidence,
+    string? Hostname = null);
 
-/// <summary>Orquestra a descoberta: ping + ARP (MAC) + fabricante provavel (OUI).</summary>
+/// <summary>Orquestra a descoberta: ping + ARP (MAC) + fabricante provavel (OUI) + hostname reverso.</summary>
 public sealed class NetworkDiscovery
 {
     private const int ArpConcurrency = 64;
+    private const int DnsConcurrency = 32;
+    private const int DnsTimeoutMs = 400;
     private const int MaxHostsForFullArp = 1024;
 
     private readonly OuiDatabase _oui;
@@ -69,7 +73,53 @@ public sealed class NetworkDiscovery
             }
         })).ConfigureAwait(false);
 
-        return BuildResults(hosts, pingMap, macs, _oui);
+        var baseResults = BuildResults(hosts, pingMap, macs, _oui);
+        if (baseResults.Count == 0) return baseResults;
+
+        var hostnames = new ConcurrentDictionary<IPAddress, string>();
+        using var dnsGate = new SemaphoreSlim(DnsConcurrency);
+
+        await Task.WhenAll(baseResults.Select(async host =>
+        {
+            await dnsGate.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                var resolved = await TryResolveHostnameAsync(host.Address, ct).ConfigureAwait(false);
+                if (!string.IsNullOrWhiteSpace(resolved))
+                    hostnames[host.Address] = resolved;
+            }
+            finally
+            {
+                dnsGate.Release();
+            }
+        })).ConfigureAwait(false);
+
+        return baseResults
+            .Select(h => hostnames.TryGetValue(h.Address, out var name) ? h with { Hostname = name } : h)
+            .ToList();
+    }
+
+    private static async Task<string?> TryResolveHostnameAsync(IPAddress address, CancellationToken ct)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(DnsTimeoutMs);
+            var entry = await Dns.GetHostEntryAsync(address).WaitAsync(cts.Token).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(entry.HostName) ? null : entry.HostName.Trim();
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (SocketException)
+        {
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>

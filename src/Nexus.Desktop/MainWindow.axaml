@@ -3,7 +3,7 @@
         xmlns:local="using:Nexus.Desktop"
         x:Class="Nexus.Desktop.MainWindow"
         Title="Nexus"
-        Width="1320" Height="820" MinWidth="1060" MinHeight="680"
+        Width="1360" Height="840" MinWidth="1080" MinHeight="680"
         RequestedThemeVariant="Dark"
         Background="{x:Static local:NexusTheme.WindowBg}">
 
@@ -26,7 +26,7 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{x:Static local:NexusTheme.Muted}"/>
       <Setter Property="Padding" Value="16,12"/>
-      <Setter Property="Margin" Value="0,2"/>
+      <Setter Property="Margin" Value="0,3"/>
       <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="FontSize" Value="15"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -54,11 +54,11 @@
     </Style>
 
     <Style Selector="Button.ghost">
-      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Background" Value="#241832"/>
       <Setter Property="Foreground" Value="{x:Static local:NexusTheme.Text}"/>
       <Setter Property="BorderBrush" Value="{x:Static local:NexusTheme.CardBorder}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Padding" Value="16,8"/>
+      <Setter Property="Padding" Value="14,8"/>
       <Setter Property="CornerRadius" Value="10"/>
     </Style>
     <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -69,21 +69,30 @@
   <Grid RowDefinitions="Auto,*,Auto">
 
     <!-- Barra superior -->
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="24,16,24,6">
-      <StackPanel Orientation="Horizontal" Spacing="14">
-        <Border Width="46" Height="46" CornerRadius="12" Background="{x:Static local:NexusTheme.AccentGradient}">
-          <TextBlock Text="N" FontSize="28" FontWeight="Bold" Foreground="White"
-                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="24,14,24,6">
+      <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+        <!-- Logo geometrico hexagonal facetado em N vermelho -->
+        <Canvas Width="48" Height="48" VerticalAlignment="Center">
+          <!-- Face externa esquerda (vermelho intenso) -->
+          <Polygon Points="24,3 8,12 8,36 15,40 15,17 24,12" Fill="#DF233B"/>
+          <!-- Dobra superior esquerda -->
+          <Polygon Points="24,3 31,7 15,17 8,12" Fill="#F13B52"/>
+          <!-- Diagonal central (face clara / sombra) -->
+          <Polygon Points="15,17 33,28 33,36 15,25" Fill="#B9162B"/>
+          <Polygon Points="15,17 22,13 33,20 33,28" Fill="#E82C44"/>
+          <!-- Face externa direita -->
+          <Polygon Points="33,12 40,16 40,36 24,45 17,41 33,32" Fill="#C8182F"/>
+          <Polygon Points="33,12 40,16 33,20 26,16" Fill="#F4435A"/>
+        </Canvas>
         <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="NEXUS" FontSize="26" FontWeight="Bold" Foreground="{x:Static local:NexusTheme.Text}"/>
+          <TextBlock Text="NEXUS" FontSize="25" FontWeight="Bold" LetterSpacing="1" Foreground="{x:Static local:NexusTheme.Text}"/>
           <TextBlock Text="Monitoramento e Gestão de Redes" FontSize="12" Foreground="{x:Static local:NexusTheme.Muted}"/>
         </StackPanel>
       </StackPanel>
 
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="22" VerticalAlignment="Center">
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Ellipse x:Name="NetDot" Width="11" Height="11" Fill="{x:Static local:NexusTheme.Green}"/>
+          <Ellipse x:Name="NetDot" Width="10" Height="10" Fill="{x:Static local:NexusTheme.Green}"/>
           <TextBlock x:Name="NetText" Text="Online" Foreground="{x:Static local:NexusTheme.Text}"/>
         </StackPanel>
         <StackPanel HorizontalAlignment="Right">
@@ -96,7 +105,7 @@
     </Grid>
 
     <!-- Corpo -->
-    <Grid Grid.Row="1" ColumnDefinitions="250,*" Margin="24,10,24,16">
+    <Grid Grid.Row="1" ColumnDefinitions="245,*" Margin="24,10,24,14">
 
       <Border Classes="card" Padding="12">
         <Grid RowDefinitions="*,Auto">
@@ -145,7 +154,7 @@
             </Button>
           </StackPanel>
 
-          <StackPanel Grid.Row="1" Margin="12,0,0,8">
+          <StackPanel Grid.Row="1" Margin="12,16,12,8">
             <TextBlock Text="Nexus" FontSize="20" FontWeight="Bold" Foreground="{x:Static local:NexusTheme.Text}"/>
             <TextBlock Text="Conectando você com sua rede" FontSize="12" TextWrapping="Wrap"
                        Foreground="{x:Static local:NexusTheme.Muted}"/>
@@ -158,10 +167,13 @@
     </Grid>
 
     <!-- Rodape -->
-    <Border Grid.Row="2" Background="{x:Static local:NexusTheme.FooterBg}" Padding="24,9">
+    <Border Grid.Row="2" Background="{x:Static local:NexusTheme.FooterBg}" BorderBrush="{x:Static local:NexusTheme.RowBorder}" BorderThickness="0,1,0,0" Padding="24,9">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock x:Name="FooterVersion" Text="Nexus" FontSize="12" Foreground="{x:Static local:NexusTheme.Muted}"/>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Path Data="M0,7 L5,7 L8,1 L12,13 L15,7 L22,7" Stroke="{x:Static local:NexusTheme.Accent}" StrokeThickness="2" VerticalAlignment="Center"/>
+          <TextBlock x:Name="FooterVersion" Text="Nexus" FontSize="12" VerticalAlignment="Center" Foreground="{x:Static local:NexusTheme.Muted}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Ellipse Width="9" Height="9" Fill="{x:Static local:NexusTheme.Green}" VerticalAlignment="Center"/>
           <TextBlock Text="Pronto para descobrir sua rede..." FontSize="12" Foreground="{x:Static local:NexusTheme.Muted}"/>
         </StackPanel>
@@ -169,3 +181,4 @@
     </Border>
   </Grid>
 </Window>
+

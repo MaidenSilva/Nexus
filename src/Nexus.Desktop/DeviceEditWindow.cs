@@ -32,6 +32,7 @@ public sealed class DeviceEditWindow : Window
 
     private readonly StackPanel _capabilitiesList = new() { Spacing = 6 };
     private readonly StackPanel _interventionsList = new() { Spacing = 8 };
+    private readonly StackPanel _diagnosticsList = new() { Spacing = 8 };
 
     private readonly ComboBox _actionType = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ComboBox _result = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -93,7 +94,7 @@ public sealed class DeviceEditWindow : Window
         _item = item;
         _service = service;
 
-        Title = $"Equipamento — {item.IpAddress}";
+        Title = $"{GetCategoryBadge(item.Category)} {DeviceCategories.Label(item.Category)} — {item.IpAddress}";
         Width = 640;
         Height = 560;
         MinWidth = 540;
@@ -131,6 +132,7 @@ public sealed class DeviceEditWindow : Window
         var editTabContent = BuildEditTab();
         var capabilitiesTabContent = BuildCapabilitiesTab();
         var interventionsTabContent = BuildInterventionsTab();
+        var diagnosticsTabContent = BuildDiagnosticsTab();
 
         var tabs = new TabControl
         {
@@ -139,7 +141,8 @@ public sealed class DeviceEditWindow : Window
             {
                 new TabItem { Header = "Detalhes e Edição", Content = editTabContent },
                 new TabItem { Header = "Capacidades", Content = capabilitiesTabContent },
-                new TabItem { Header = "Intervenções", Content = interventionsTabContent }
+                new TabItem { Header = "Intervenções", Content = interventionsTabContent },
+                new TabItem { Header = "Diagnóstico", Content = diagnosticsTabContent }
             }
         };
 
@@ -191,7 +194,7 @@ public sealed class DeviceEditWindow : Window
         });
         header.Children.Add(new TextBlock
         {
-            Text = $"MAC: {item.MacAddress ?? "sem MAC"}  •  Fabricante: {item.Manufacturer ?? "desconhecido"}  •  Nível: {DeviceTable.LevelLabel(item.Level)}  •  Rede: {item.Network}",
+            Text = $"MAC: {item.MacAddress ?? "sem MAC"}  •  Hostname: {item.Hostname ?? "não identificado"}  •  Fabricante: {item.Manufacturer ?? "desconhecido"}  •  Nível: {DeviceTable.LevelLabel(item.Level)}  •  Rede: {item.Network}",
             Foreground = NexusTheme.Muted,
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12
@@ -222,8 +225,8 @@ public sealed class DeviceEditWindow : Window
                     _name,
                     Label("Tipo"),
                     _category,
-                    Label("Observações"),
-                    _notes
+                    BuildSuggestionHint(),
+                                        
                 }
             }
         };
@@ -332,8 +335,40 @@ public sealed class DeviceEditWindow : Window
                 .OrderByDescending(i => i.Timestamp)
                 .ToListAsync();
 
+            var dbDevice = await db.Devices
+                .AsNoTracking()
+                .FirstOrDefaultAsync(d => d.Id == _item.Id);
+
+            Device deviceEntity = dbDevice is not null
+                ? new Device
+                {
+                    Id = dbDevice.Id,
+                    IpAddress = dbDevice.IpAddress,
+                    MacAddress = dbDevice.MacAddress,
+                    Hostname = dbDevice.Hostname,
+                    Manufacturer = dbDevice.Manufacturer,
+                    Model = dbDevice.Model,
+                    Firmware = dbDevice.Firmware,
+                    Category = dbDevice.Category,
+                    Notes = dbDevice.Notes,
+                    Status = dbDevice.Status,
+                    Confidence = dbDevice.Confidence,
+                    Level = dbDevice.Level,
+                }
+                : new Device
+                {
+                    Id = _item.Id,
+                    IpAddress = _item.IpAddress,
+                    Category = _item.Category,
+                    Status = _item.Status,
+                    Level = _item.Level
+                };
+
+            IReadOnlyList<DiagnosticFinding> findings = DeviceDiagnosticsService.Analyze(deviceEntity, caps, interventions);
+
             RenderCapabilities(caps);
             RenderInterventions(interventions);
+            RenderDiagnostics(findings);
         }
         catch (Exception ex)
         {
@@ -341,6 +376,88 @@ public sealed class DeviceEditWindow : Window
         }
     }
 
+    private Control BuildDiagnosticsTab()
+    {
+        return new ScrollViewer
+        {
+            Padding = new Thickness(0, 10, 4, 0),
+            Content = _diagnosticsList
+        };
+    }
+
+    private void RenderDiagnostics(IReadOnlyList<DiagnosticFinding> findings)
+    {
+        _diagnosticsList.Children.Clear();
+
+        foreach (DiagnosticFinding finding in findings)
+        {
+            (string label, Avalonia.Media.IBrush accentBrush) = finding.Severity switch
+            {
+                DiagnosticSeverity.Critical => ("Crítico", Avalonia.Media.Brushes.IndianRed),
+                DiagnosticSeverity.Warning => ("Atenção", Avalonia.Media.Brushes.Goldenrod),
+                _ => ("Info", Avalonia.Media.Brushes.SteelBlue)
+            };
+
+            var headerRow = new StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                Spacing = 8
+            };
+
+            headerRow.Children.Add(new Border
+            {
+                Background = accentBrush,
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(6, 2),
+                Child = new TextBlock
+                {
+                    Text = label,
+                    Foreground = Avalonia.Media.Brushes.White,
+                    FontWeight = FontWeight.Bold,
+                    FontSize = 11
+                }
+            });
+
+            headerRow.Children.Add(new TextBlock
+            {
+                Text = finding.Title,
+                Foreground = NexusTheme.Text,
+                FontWeight = FontWeight.SemiBold,
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+            });
+
+            var cardStack = new StackPanel { Spacing = 4 };
+            cardStack.Children.Add(headerRow);
+
+            cardStack.Children.Add(new TextBlock
+            {
+                Text = "Evidência: " + finding.Evidence,
+                Foreground = NexusTheme.Muted,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            cardStack.Children.Add(new TextBlock
+            {
+                Text = "Ação recomendada: " + finding.RecommendedAction,
+                Foreground = NexusTheme.Text,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            _diagnosticsList.Children.Add(new Border
+            {
+                Background = NexusTheme.TableHeaderBg,
+                BorderBrush = accentBrush,
+                BorderThickness = new Thickness(4, 1, 1, 1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 10),
+                Child = cardStack
+            });
+        }
+    }
     private void RenderCapabilities(IReadOnlyList<DeviceCapability> caps)
     {
         _capabilitiesList.Children.Clear();
@@ -599,4 +716,75 @@ public sealed class DeviceEditWindow : Window
         _info.Text = message;
         _info.IsVisible = true;
     }
+
+        private TextBlock BuildSuggestionHint()
+    {
+        var suggestion = DeviceCategorySuggester.Suggest(_item.MacAddress, _item.Manufacturer);
+        string confidenceLabel = suggestion.Confidence switch
+        {
+            SuggestionConfidence.Medium => "Média",
+            SuggestionConfidence.Low => "Baixa",
+            _ => "Sem indicação"
+        };
+
+        string text = suggestion.Confidence == SuggestionConfidence.None
+            ? $"Sugestão automática: {suggestion.Reason}"
+            : $"Sugestão automática: {DeviceCategories.Label(suggestion.Category)} (Confiança: {confidenceLabel}) — {suggestion.Reason}";
+
+        return new TextBlock
+        {
+            Text = text,
+            Foreground = NexusTheme.Muted,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap
+        };
+    }
+
+    private static string GetCategoryBadge(string? categoryKey) => categoryKey switch
+    {
+        "Mobile" => "[CEL]",
+        "Switch" => "[SW]",
+        "Router" => "[RTR]",
+        "AccessPoint" => "[AP]",
+        "Camera" => "[CAM]",
+        "Recorder" => "[NVR]",
+        "Hvac" => "[HVAC]",
+        "Computer" => "[PC]",
+        "Server" => "[SRV]",
+        "Printer" => "[IMP]",
+        "Ups" => "[UPS]",
+        "Intercom" => "[PORT]",
+        "AccessControl" => "[ACESS]",
+        "Alarm" => "[ALARM]",
+        _ => "[EQP]"
+    };
+
+    private static bool IsLocallyAdministeredMac(string? mac)
+    {
+        if (string.IsNullOrWhiteSpace(mac)) return false;
+        string clean = new string(mac.Where(Uri.IsHexDigit).ToArray());
+        if (clean.Length < 2) return false;
+        char second = char.ToUpperInvariant(clean[1]);
+        return second is '2' or '6' or 'A' or 'E';
+    }
+
+    private void ToggleIgnoredTag()
+    {
+        string current = _notes.Text ?? "";
+        if (current.Contains("[IGNORADO]", StringComparison.OrdinalIgnoreCase))
+        {
+            _notes.Text = current.Replace("[IGNORADO]", "", StringComparison.OrdinalIgnoreCase).Trim();
+        }
+        else
+        {
+            string hint = IsLocallyAdministeredMac(_item.MacAddress) && _category.SelectedIndex == 0
+                ? " (indício de MAC privado/dispositivo móvel)"
+                : "";
+            string prefix = $"[IGNORADO]{hint} ";
+            _notes.Text = string.IsNullOrWhiteSpace(current) ? prefix.Trim() : prefix + current;
+        }
+    }
 }
+
+
+

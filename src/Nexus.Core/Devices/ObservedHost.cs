@@ -10,4 +10,5 @@ public sealed record ObservedHost(
     string? Vendor,
     IdentificationConfidence Confidence,
     bool PingAlive,
-    long RoundTripMs);
+    long RoundTripMs,
+    string? Hostname = null);

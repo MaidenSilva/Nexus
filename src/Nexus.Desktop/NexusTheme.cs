@@ -26,32 +26,33 @@ public static class NexusTheme
     }
 
     // Fundo e superficies
-    public static readonly IBrush WindowBg = Gradient("#0B0710", "#1A0E1E", 0, 0, 1, 1);
-    public static readonly IBrush CardBg = Solid("#1C1527");
-    public static readonly IBrush CardBorder = Solid("#322646");
-    public static readonly IBrush FooterBg = Solid("#120C19");
-    public static readonly IBrush TableHeaderBg = Solid("#251C35");
-    public static readonly IBrush RowBorder = Solid("#2A2038");
-    public static readonly IBrush NavHover = Solid("#2A2038");
-    public static readonly IBrush BannerBg = Gradient("#1C1527", "#4A1224");
+    public static readonly IBrush WindowBg = Gradient("#09060E", "#190B1C", 0, 0, 1, 1);
+    public static readonly IBrush CardBg = Gradient("#1D1328", "#160F1E", 0, 0, 1, 1);
+    public static readonly IBrush CardBorder = Solid("#332245");
+    public static readonly IBrush FooterBg = Solid("#100A16");
+    public static readonly IBrush TableHeaderBg = Solid("#231830");
+    public static readonly IBrush RowBorder = Solid("#291C38");
+    public static readonly IBrush NavHover = Solid("#281B36");
+    public static readonly IBrush BannerBg = Gradient("#1A1124", "#4E1124", 0, 0.5, 1, 0.5);
 
     // Texto
-    public static readonly IBrush Text = Solid("#F2EEF7");
-    public static readonly IBrush Muted = Solid("#A79DB8");
+    public static readonly IBrush Text = Solid("#F4EFFA");
+    public static readonly IBrush Muted = Solid("#A699B8");
 
     // Destaques
-    public static readonly IBrush Accent = Solid("#E02A47");
-    public static readonly IBrush AccentSoft = Solid("#99E02A47");
-    public static readonly IBrush AccentGradient = Gradient("#E02A47", "#9E1230");
-    public static readonly IBrush Purple = Solid("#7B3FBF");
+    public static readonly IBrush Accent = Solid("#E5243B");
+    public static readonly IBrush AccentSoft = Solid("#AAFF2E4C");
+    public static readonly IBrush AccentGlow = Gradient("#E5243B", "#5C0E22", 0, 0, 1, 1);
+    public static readonly IBrush AccentGradient = Gradient("#E8293E", "#8F1029", 0, 0, 1, 1);
+    public static readonly IBrush Purple = Solid("#8B46D6");
 
     // Cartoes de indicadores
-    public static readonly IBrush CardRedBg = Gradient("#3A1220", "#1C1527");
-    public static readonly IBrush CardPurpleBg = Gradient("#2B1A4A", "#1C1527");
-    public static readonly IBrush CardGreenBg = Gradient("#12301F", "#1C1527");
-    public static readonly IBrush IconRedBg = Solid("#33E02A47");
-    public static readonly IBrush IconPurpleBg = Solid("#337B3FBF");
-    public static readonly IBrush IconGreenBg = Solid("#3322C55E");
+    public static readonly IBrush CardRedBg = Gradient("#421222", "#1B1224", 0, 0, 1, 1);
+    public static readonly IBrush CardPurpleBg = Gradient("#2C1948", "#1B1224", 0, 0, 1, 1);
+    public static readonly IBrush CardGreenBg = Gradient("#123320", "#1B1224", 0, 0, 1, 1);
+    public static readonly IBrush IconRedBg = Solid("#38E5243B");
+    public static readonly IBrush IconPurpleBg = Solid("#388B46D6");
+    public static readonly IBrush IconGreenBg = Solid("#3822C55E");
 
     // Status
     public static readonly IBrush Green = Solid("#22C55E");
@@ -67,7 +68,7 @@ public static class NexusTheme
     public static readonly IBrush RingEmpty = Solid("#2A2038");
     public static readonly IBrush[] SegmentPalette =
     {
-        Solid("#D7263D"), Solid("#7B3FBF"), Solid("#C9C3E0"),
+        Solid("#D92338"), Solid("#7E38C8"), Solid("#C8C2DC"),
         Solid("#2F9E8F"), Solid("#E0A030"), Solid("#5B6B8C")
     };
 }

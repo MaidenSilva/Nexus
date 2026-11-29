@@ -28,6 +28,7 @@ public static class DeviceCategories
         new("Printer", "Impressora"),
         new("Ups", "Nobreak"),
         new("Mobile", "Celular/Tablet"),
+        new("Hvac", "Ar-condicionado / Climatização"),
         new("Other", "Outro")
     }.AsReadOnly();
 
