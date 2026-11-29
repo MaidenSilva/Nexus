@@ -18,6 +18,10 @@ public partial class InventoryView : UserControl, IRefreshableView
         InitializeComponent();
 
         TableHost.Content = _table;
+        _table.EditRequested += async item =>
+        {
+            if (await DeviceEditWindow.ShowAsync(this, item)) await RefreshAsync();
+        };
         SearchBox.TextChanged += (_, _) => Apply();
         RefreshButton.Click += async (_, _) => await RefreshAsync();
     }
@@ -45,6 +49,6 @@ public partial class InventoryView : UserControl, IRefreshableView
         int offline = _items.Count(i => i.Status == DeviceStatus.Offline);
         SummaryText.Text = _items.Count == 0
             ? "Nenhum equipamento salvo ainda."
-            : $"Mostrando {filtered.Count} de {_items.Count} equipamentos  ({online} online, {offline} offline)";
+            : $"Mostrando {filtered.Count} de {_items.Count} equipamentos  ({online} online, {offline} offline)  -  dê duplo clique em uma linha para editar";
     }
 }

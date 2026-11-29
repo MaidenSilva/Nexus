@@ -24,6 +24,10 @@ public partial class DashboardView : UserControl, IRefreshableView
 
         TableHost.Content = _table;
         DonutHost.Content = _donut;
+        _table.EditRequested += async item =>
+        {
+            if (await DeviceEditWindow.ShowAsync(this, item)) await RefreshAsync();
+        };
 
         SearchBox.TextChanged += (_, _) => _table.SetItems(DeviceTable.Filter(_items, SearchBox.Text));
         RefreshButton.Click += async (_, _) => await RefreshAsync();

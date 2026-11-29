@@ -25,13 +25,20 @@ public sealed record InventoryItem(
     IdentificationConfidence Confidence,
     IntegrationLevel Level,
     DateTime FirstSeenUtc,
-    DateTime? LastSeenUtc);
+    DateTime? LastSeenUtc,
+    string? CustomName = null,
+    string? Notes = null);
+
+/// <summary>Dados que o usuario edita a mao. O scan nunca sobrescreve estes campos.</summary>
+public sealed record DeviceMetadata(string? CustomName, string Category, string? Notes);
 
 /// <summary>Guarda e consulta o inventario. Cada operacao usa um contexto novo e curto.</summary>
 public sealed class InventoryService
 {
     public const string DefaultOrganizationName = "Minha organizacao";
     public const string DefaultSiteName = "Principal";
+    public const int MaxNameLength = 100;
+    public const int MaxNotesLength = 1000;
 
     private readonly Func<NexusDbContext> _factory;
     public InventoryService(Func<NexusDbContext> factory) => _factory = factory;
@@ -124,10 +131,43 @@ public sealed class InventoryService
                 d.Confidence,
                 d.Level,
                 DateTime.SpecifyKind(d.FirstSeenUtc, DateTimeKind.Utc),
-                d.LastSeenUtc is null ? null : DateTime.SpecifyKind(d.LastSeenUtc.Value, DateTimeKind.Utc)))
+                d.LastSeenUtc is null ? null : DateTime.SpecifyKind(d.LastSeenUtc.Value, DateTimeKind.Utc),
+                d.CustomName,
+                d.Notes))
             .OrderBy(i => i.Network)
             .ThenBy(i => IpSortKey(i.IpAddress))
             .ToList();
+    }
+
+
+    /// <summary>
+    /// Salva nome amigavel, tipo e observacoes de um equipamento. Retorna false se o equipamento nao existe.
+    /// Texto vazio vira null. Lanca ArgumentException para tipo invalido ou texto longo demais.
+    /// </summary>
+    public async Task<bool> UpdateMetadataAsync(Guid deviceId, DeviceMetadata metadata, CancellationToken ct = default)
+    {
+        var name = Clean(metadata.CustomName, MaxNameLength, "Nome");
+        var notes = Clean(metadata.Notes, MaxNotesLength, "Observações");
+        if (!DeviceCategories.IsValid(metadata.Category))
+            throw new ArgumentException($"Tipo inválido: '{metadata.Category}'.", nameof(metadata));
+
+        await using var db = _factory();
+        var dev = await db.Devices.FirstOrDefaultAsync(d => d.Id == deviceId, ct).ConfigureAwait(false);
+        if (dev is null) return false;
+
+        dev.CustomName = name;
+        dev.Category = metadata.Category;
+        dev.Notes = notes;
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        return true;
+    }
+
+    private static string? Clean(string? value, int max, string field)
+    {
+        var t = value?.Trim();
+        if (string.IsNullOrEmpty(t)) return null;
+        if (t.Length > max) throw new ArgumentException($"{field} deve ter no máximo {max} caracteres.");
+        return t;
     }
 
     private static DeviceEntity? Find(List<DeviceEntity> existing, ObservedHost h, HashSet<Guid> seen)
