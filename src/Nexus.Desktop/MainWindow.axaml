@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Nexus.Desktop.MainWindow"
+        Title="Nexus" Width="1100" Height="700" MinWidth="800" MinHeight="500">
+  <DockPanel>
+    <Border DockPanel.Dock="Left" Width="210" Padding="10">
+      <StackPanel Spacing="4">
+        <TextBlock Text="NEXUS" FontSize="22" FontWeight="Bold" Margin="8,8,8,18"/>
+        <Button x:Name="NavHome" Content="Visao geral" HorizontalAlignment="Stretch"/>
+        <Button x:Name="NavDiscovery" Content="Descoberta" HorizontalAlignment="Stretch"/>
+        <Button Content="Inventario (em breve)" HorizontalAlignment="Stretch" IsEnabled="False"/>
+        <Button Content="Eventos (em breve)" HorizontalAlignment="Stretch" IsEnabled="False"/>
+        <Button Content="Relatorios (em breve)" HorizontalAlignment="Stretch" IsEnabled="False"/>
+        <Button Content="Configuracoes (em breve)" HorizontalAlignment="Stretch" IsEnabled="False"/>
+      </StackPanel>
+    </Border>
+    <ContentControl x:Name="ContentHost" Margin="28"/>
+  </DockPanel>
+</Window>
