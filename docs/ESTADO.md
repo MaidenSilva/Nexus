@@ -15,27 +15,34 @@ acessar para manutencao, sem abrir um software por marca. As marcas citadas nos 
 - Confianca de identificacao: DetectedOnly < ManufacturerLikely < ModelLikely < ModelConfirmed.
 - Niveis de integracao: 1 Descoberto, 2 Integrado, 3 Controlavel.
 - Descoberta: so redes autorizadas, limite de concorrencia, sem testes destrutivos. Evitar Npcap e LibVLC/GPL.
-- UI: code-behind simples sem bindings por enquanto; migrar para MVVM quando houver mais telas.
 - Base de fabricantes: IEEE OUI baixada no PC do usuario para %LocalAppData%\Nexus\oui.csv (nao embutida).
-- Nexus.Desktop.csproj precisa de <ImplicitUsings>enable</ImplicitUsings> (ja ativado).
-- Banco: %LocalAppData%\Nexus\nexus.db (SQLite, Pooling=False). Esquema via EnsureCreated: se o esquema mudar
-  durante o desenvolvimento, apagar o nexus.db. Migracoes versionadas ANTES do MVP ser distribuido.
+- Banco: %LocalAppData%\Nexus\nexus.db (SQLite, Pooling=False). Esquema via EnsureCreated; se mudar no
+  desenvolvimento, apagar o nexus.db. Migracoes versionadas ANTES do MVP ser distribuido.
 - Dependencias: Discovery -> Core; Infrastructure -> Core; Desktop -> todos. Descoberta e banco se falam
-  pelo contrato Core.Devices.ObservedHost (sem referencia direta entre Discovery e Infrastructure).
-- Inventario: equipamento casa por MAC (ou por IP se nao houver MAC). Nome/categoria/notas editados manualmente
-  nunca sao sobrescritos. Nao visto em scan completo da faixa = Offline. Scan cancelado nao salva nada.
-- Organizacao "Minha organizacao" e local "Principal" sao criados automaticamente (edicao na UI vem depois).
+  por Core.Devices.ObservedHost.
+- Inventario: casa por MAC (ou IP se sem MAC). Nome/categoria/notas editados a mao nunca sao sobrescritos.
+  Nao visto em scan completo = Offline. Scan cancelado nao salva nada.
+- Nexus.Desktop.csproj precisa de <ImplicitUsings>enable</ImplicitUsings> (ja ativado).
+
+## Interface (Passo 5) - visual definido pelo desenho Painel_Nexus_de_Monitoramento_de_Redes.png
+- Tema escuro vermelho/roxo. Cores em Nexus.Desktop/NexusTheme.cs (fonte unica). Estilos em MainWindow.axaml (Window.Styles).
+- Estrutura: barra superior (logo, status de rede real, relogio) + barra lateral + conteudo + rodape.
+- Telas: Dashboard, Inventario, Descoberta (reais); Monitoramento, Relatorios, Configuracoes, Sobre (Placeholder/Sobre simples).
+- Sem pacotes de graficos: DonutChart e DeviceTable sao desenhados em codigo.
+- Code-behind (sem MVVM) por enquanto; migrar para MVVM quando houver mais logica de tela.
+- Itens do desenho SEM dados reais ainda (mantidos honestos, nao simulados): grafico "Atividade da Rede",
+  "Rede Segura/alertas" (mostra 0 alertas + "Monitoramento ainda nao ativo"), "Equipamento sem fio" (virou
+  "Equipamentos Offline") e coluna "Tipo" (mostra Desconhecido ate existir classificacao).
+- Adiado por decisao do dono: barra de titulo personalizada, logo definitiva (pedir SVG/PNG), versao no rodape
+  (hoje 0.5.0), subtitulo "Monitoramento e Gestao de Redes".
 
 ## Feito
-- [x] Fase 0: solucao, projetos, CidrRange, PingScanner, Device, IConnector, janela Avalonia, testes.
-- [x] Passo 2: tela Descoberta (interface -> faixa -> ping -> lista).
-- [x] Passo 3: ARP (MAC), OUI (fabricante provavel), validacoes, testes (26 passando).
-- [x] Passo 4: SQLite + EF Core (Nexus.Infrastructure), salvar scan no inventario, tela Inventario, CidrRange.Normalize.
+- [x] Fase 0 a 4: base, descoberta (ping+ARP+OUI), banco SQLite, inventario.
+- [x] Passo 5: interface no visual do desenho (Dashboard com dados reais do inventario).
 
 ## Proximo (nesta ordem)
-1. Edicao no inventario: nome, categoria, notas, localizacao (Organizacao/Local/Rede) - nunca sobrescritos pelo scan.
-2. Monitoramento continuo: ping periodico dos equipamentos salvos, status online/offline com historico e eventos.
-3. Visao geral com contadores reais (online/offline, por fabricante).
-4. Logs Serilog; tela de configuracoes.
-5. Cofre de credenciais (DPAPI) e acesso rapido de manutencao (abrir http://IP no navegador, SSH).
-6. Identificacao ativa: portas/servicos, HTTP, SNMP, ONVIF; conectores SNMP, ONVIF, RTSP.
+1. Edicao no inventario: nome, categoria (Tipo), notas, localizacao - nunca sobrescritos pelo scan.
+2. Monitoramento continuo (ping periodico), historico e eventos -> alimenta o grafico de Atividade e os Alertas.
+3. Logs Serilog; tela de configuracoes real.
+4. Cofre de credenciais (DPAPI) e acesso rapido de manutencao.
+5. Identificacao ativa e conectores: SNMP, ONVIF, RTSP.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -7,11 +8,17 @@ using Nexus.Infrastructure.Persistence;
 
 namespace Nexus.Desktop;
 
-public partial class InventoryView : UserControl
+public partial class InventoryView : UserControl, IRefreshableView
 {
+    private readonly DeviceTable _table = new();
+    private IReadOnlyList<InventoryItem> _items = Array.Empty<InventoryItem>();
+
     public InventoryView()
     {
         InitializeComponent();
+
+        TableHost.Content = _table;
+        SearchBox.TextChanged += (_, _) => Apply();
         RefreshButton.Click += async (_, _) => await RefreshAsync();
     }
 
@@ -19,34 +26,25 @@ public partial class InventoryView : UserControl
     {
         try
         {
-            var items = await AppServices.Inventory.ListAsync();
-            ItemsList.ItemsSource = items.Select(Format).ToList();
-
-            int online = items.Count(i => i.Status == DeviceStatus.Online);
-            SummaryText.Text = items.Count == 0
-                ? "Nenhum equipamento salvo ainda. Faca um scan em Descoberta."
-                : $"{items.Count} equipamentos ({online} online, {items.Count - online} offline)";
+            _items = await AppServices.Inventory.ListAsync();
         }
         catch (Exception ex)
         {
-            SummaryText.Text = "Nao foi possivel ler o inventario: " + ex.Message;
+            _items = Array.Empty<InventoryItem>();
+            _table.EmptyText = "Não foi possível ler o inventário: " + ex.Message;
         }
+        Apply();
     }
 
-    private static string Format(InventoryItem i)
+    private void Apply()
     {
-        string state = i.Status switch
-        {
-            DeviceStatus.Online => "ONLINE ",
-            DeviceStatus.Offline => "OFFLINE",
-            _ => "?      "
-        };
-        string name = i.Name ?? i.Manufacturer ?? "(sem nome)";
-        string seen = i.LastSeenUtc?.ToLocalTime().ToString("dd/MM HH:mm") ?? "-";
-        string level = i.Confidence == IdentificationConfidence.ManufacturerLikely
-            ? "[fabricante provavel]"
-            : "[apenas detectado]";
+        var filtered = DeviceTable.Filter(_items, SearchBox.Text);
+        _table.SetItems(filtered);
 
-        return $"{state} {i.IpAddress,-16} {i.MacAddress ?? "-",-17}  {name,-34} {seen,-12} {level}";
+        int online = _items.Count(i => i.Status == DeviceStatus.Online);
+        int offline = _items.Count(i => i.Status == DeviceStatus.Offline);
+        SummaryText.Text = _items.Count == 0
+            ? "Nenhum equipamento salvo ainda."
+            : $"Mostrando {filtered.Count} de {_items.Count} equipamentos  ({online} online, {offline} offline)";
     }
 }

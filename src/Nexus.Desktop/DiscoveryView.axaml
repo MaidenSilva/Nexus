@@ -1,19 +1,26 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Nexus.Desktop"
              x:Class="Nexus.Desktop.DiscoveryView">
-  <DockPanel Margin="4">
-    <StackPanel DockPanel.Dock="Top" Spacing="10">
-      <TextBlock Text="Descoberta" FontSize="26" FontWeight="SemiBold"/>
-      <TextBlock Text="Escaneie apenas redes que voce tem autorizacao para administrar." Opacity="0.7"/>
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <ComboBox x:Name="InterfaceBox" Width="340"/>
-        <TextBox x:Name="RangeBox" Width="190"/>
-        <Button x:Name="ScanButton" Content="Escanear"/>
-        <Button x:Name="CancelButton" Content="Cancelar" IsEnabled="False"/>
+  <Border Classes="card">
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Spacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Width="4" Height="20" CornerRadius="2" Background="{x:Static local:NexusTheme.Accent}"/>
+          <TextBlock Classes="h2" Text="Descoberta de Rede"/>
+        </StackPanel>
+        <TextBlock Text="Escaneie apenas redes que você tem autorização para administrar."
+                   Foreground="{x:Static local:NexusTheme.Muted}"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ComboBox x:Name="InterfaceBox" Width="340"/>
+          <TextBox x:Name="RangeBox" Width="190"/>
+          <Button x:Name="ScanButton" Classes="primary" Content="Escanear"/>
+          <Button x:Name="CancelButton" Classes="ghost" Content="Cancelar" IsEnabled="False"/>
+        </StackPanel>
+        <ProgressBar x:Name="Progress" Minimum="0" Maximum="100" Value="0" Height="8"/>
+        <TextBlock x:Name="StatusText" Text="Pronto." TextWrapping="Wrap" Foreground="{x:Static local:NexusTheme.Muted}"/>
       </StackPanel>
-      <ProgressBar x:Name="Progress" Minimum="0" Maximum="100" Value="0" Height="8"/>
-      <TextBlock x:Name="StatusText" Text="Pronto."/>
-    </StackPanel>
-    <ListBox x:Name="ResultsList" Margin="0,10,0,0" FontFamily="Consolas"/>
-  </DockPanel>
+      <ListBox x:Name="ResultsList" Margin="0,14,0,0" FontFamily="Consolas" Background="Transparent"/>
+    </DockPanel>
+  </Border>
 </UserControl>
