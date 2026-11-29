@@ -15,16 +15,19 @@ acessar para manutencao, sem abrir um software por marca. As marcas citadas nos 
 - Confianca de identificacao: DetectedOnly < ManufacturerLikely < ModelLikely < ModelConfirmed.
 - Niveis de integracao: 1 Descoberto, 2 Integrado, 3 Controlavel.
 - Descoberta: so redes autorizadas, limite de concorrencia, sem testes destrutivos. Evitar Npcap e LibVLC/GPL.
-- UI: code-behind simples sem bindings por enquanto (menos risco); migrar para MVVM quando houver mais telas.
+- UI: code-behind simples sem bindings por enquanto; migrar para MVVM quando houver mais telas.
+- Base de fabricantes: IEEE OUI (oui.csv) baixada no PC do usuario para %LocalAppData%\Nexus\oui.csv
+  (nao embutida no produto). So MA-L por enquanto; blocos MA-M/MA-S e MACs privados ficam sem fabricante.
+- Nexus.Desktop.csproj precisou de <ImplicitUsings>enable</ImplicitUsings> (ja ativado).
 
 ## Feito
-- [x] Fase 0: solucao, projetos, CidrRange, PingScanner, Device, IConnector, janela Avalonia, testes (funcionou).
-- [x] Passo 2: tela Descoberta (interface -> faixa -> ping -> lista), LocalNetworks, navegacao.
+- [x] Fase 0: solucao, projetos, CidrRange, PingScanner, Device, IConnector, janela Avalonia, testes.
+- [x] Passo 2: tela Descoberta (interface -> faixa -> ping -> lista). Testado: achou 5 equipamentos em 192.168.0.0/24.
+- [x] Passo 3: ARP (MAC via SendARP com [Out]), OUI (fabricante provavel, com validacao de arquivo vazio/invalido; falha de download nao impede ping+ARP), NetworkDiscovery, testes.
 
 ## Proximo (nesta ordem)
-1. ARP (MAC) + tabela OUI para fabricante provavel; mostrar na lista de descoberta.
-2. Persistencia: SQLite + EF Core (Organizations, Sites, Networks, Devices) e salvar o resultado da descoberta.
-3. Tela Inventario lendo do banco; status online/offline e ultimo visto.
-4. Logs Serilog; tela de configuracoes.
-5. Cofre de credenciais (DPAPI) e acesso rapido de manutencao.
-6. Conectores: SNMP, ONVIF, RTSP.
+1. Persistencia: SQLite + EF Core (Organizations, Sites, Networks, Devices) e salvar o resultado da descoberta.
+2. Tela Inventario lendo do banco; status online/offline e ultimo visto; renomear/categorizar equipamento.
+3. Logs Serilog; tela de configuracoes.
+4. Cofre de credenciais (DPAPI) e acesso rapido de manutencao (abrir http://IP no navegador, SSH).
+5. Identificacao ativa: portas/servicos, HTTP, SNMP, ONVIF; conectores SNMP, ONVIF, RTSP.

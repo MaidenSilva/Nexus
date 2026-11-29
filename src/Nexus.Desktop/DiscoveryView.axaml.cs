@@ -1,8 +1,12 @@
+using System;
 using System.Collections.Generic;
-using System.Threading;
+using System.Linq;
 using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Nexus.Core.Devices;
 using Nexus.Discovery.Network;
 
 namespace Nexus.Desktop;
@@ -10,6 +14,7 @@ namespace Nexus.Desktop;
 public partial class DiscoveryView : UserControl
 {
     private CancellationTokenSource? _cts;
+    private OuiDatabase? _oui;
     private readonly IReadOnlyList<LocalNetwork> _networks;
 
     public DiscoveryView()
@@ -27,6 +32,13 @@ public partial class DiscoveryView : UserControl
 
         ScanButton.Click += OnScan;
         CancelButton.Click += (_, _) => _cts?.Cancel();
+    }
+
+    private async Task<OuiDatabase> GetOuiAsync(CancellationToken ct)
+    {
+        if (_oui is { Count: > 0 }) return _oui;
+        _oui = await OuiDatabase.LoadOrDownloadAsync(null, ct);
+        return _oui;
     }
 
     private async void OnScan(object? sender, RoutedEventArgs e)
@@ -48,28 +60,25 @@ public partial class DiscoveryView : UserControl
         ResultsList.ItemsSource = null;
         Progress.Value = 0;
 
-        int total = hosts.Count;
         bool running = true;
-        StatusText.Text = $"Escaneando {total} enderecos...";
-        var progress = new Progress<int>(done =>
-        {
-            if (!running) return;
-            Progress.Value = done * 100.0 / total;
-            StatusText.Text = $"Escaneando... {done}/{total}";
-        });
+        var status = new Progress<string>(s => { if (running) StatusText.Text = s; });
+        var progress = new Progress<double>(v => { if (running) Progress.Value = v; });
 
         try
         {
-            var results = await new PingScanner().ScanAsync(hosts, 32, 1000, progress, _cts.Token);
+            StatusText.Text = "Carregando base de fabricantes (IEEE)...";
+            var oui = await GetOuiAsync(_cts.Token);
+
+            var found = await new NetworkDiscovery(oui).ScanAsync(hosts, status, progress, _cts.Token);
             running = false;
 
-            var alive = results.Where(r => r.Alive).ToList();
-            ResultsList.ItemsSource = alive
-                .Select(r => $"{r.Address,-16} {r.RoundTripMs,4} ms   apenas detectado")
-                .ToList();
+            ResultsList.ItemsSource = found.Select(Format).ToList();
             Progress.Value = 100;
-            StatusText.Text = $"Concluido: {alive.Count} respondendo de {total} enderecos. " +
-                              "Equipamentos que bloqueiam ping nao aparecem (ARP/SNMP/ONVIF virao nas proximas etapas).";
+
+            int viaPing = found.Count(h => h.PingAlive);
+            int onlyArp = found.Count - viaPing;
+            StatusText.Text = $"Concluido: {found.Count} equipamentos ({viaPing} responderam ao ping, {onlyArp} so por ARP)." +
+                              (oui.Warning is null ? "" : " Aviso: " + oui.Warning);
         }
         catch (OperationCanceledException)
         {
@@ -82,5 +91,18 @@ public partial class DiscoveryView : UserControl
             CancelButton.IsEnabled = false;
         }
     }
-}
 
+    private static string Format(DiscoveredHost h)
+    {
+        string ping = h.PingAlive ? $"{h.RoundTripMs} ms" : "sem ping";
+        string vendor = h.Vendor
+            ?? (h.Mac is not null && OuiDatabase.IsLocallyAdministered(h.Mac)
+                ? "(MAC privado/aleatorio)"
+                : "(fabricante desconhecido)");
+        string level = h.Confidence == IdentificationConfidence.ManufacturerLikely
+            ? "[fabricante provavel]"
+            : "[apenas detectado]";
+
+        return $"{h.Address,-16} {h.Mac ?? "-",-17}  {ping,-9} {vendor,-38} {level}";
+    }
+}
