@@ -23,8 +23,9 @@ public partial class MonitoringView : UserControl, IRefreshableView
         NowButton.Click += async (_, _) =>
         {
             NowButton.IsEnabled = false;
+            NowButton.Content = "Verificando...";
             try { await MonitorServices.Host.RunNowAsync(); }
-            finally { NowButton.IsEnabled = true; }
+            finally { NowButton.IsEnabled = true; NowButton.Content = "Verificar agora"; }
         };
 
         MonitorServices.Host.CycleCompleted += () => Dispatcher.UIThread.Post(async () => await RefreshAsync());
