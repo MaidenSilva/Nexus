@@ -8,7 +8,7 @@
         <TextBlock Text="NEXUS" FontSize="22" FontWeight="Bold" Margin="8,8,8,18"/>
         <Button x:Name="NavHome" Content="Visao geral" HorizontalAlignment="Stretch"/>
         <Button x:Name="NavDiscovery" Content="Descoberta" HorizontalAlignment="Stretch"/>
-        <Button Content="Inventario (em breve)" HorizontalAlignment="Stretch" IsEnabled="False"/>
+        <Button x:Name="NavInventory" Content="Inventario" HorizontalAlignment="Stretch"/>
         <Button Content="Eventos (em breve)" HorizontalAlignment="Stretch" IsEnabled="False"/>
         <Button Content="Relatorios (em breve)" HorizontalAlignment="Stretch" IsEnabled="False"/>
         <Button Content="Configuracoes (em breve)" HorizontalAlignment="Stretch" IsEnabled="False"/>

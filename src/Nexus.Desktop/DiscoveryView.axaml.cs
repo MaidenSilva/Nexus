@@ -44,9 +44,11 @@ public partial class DiscoveryView : UserControl
     private async void OnScan(object? sender, RoutedEventArgs e)
     {
         List<IPAddress> hosts;
+        string networkKey;
         try
         {
             hosts = CidrRange.Parse(RangeBox.Text ?? "").ToList();
+            networkKey = CidrRange.Normalize(RangeBox.Text ?? "");
         }
         catch (Exception ex) when (ex is FormatException or ArgumentOutOfRangeException)
         {
@@ -77,13 +79,28 @@ public partial class DiscoveryView : UserControl
 
             int viaPing = found.Count(h => h.PingAlive);
             int onlyArp = found.Count - viaPing;
-            StatusText.Text = $"Concluido: {found.Count} equipamentos ({viaPing} responderam ao ping, {onlyArp} so por ARP)." +
-                              (oui.Warning is null ? "" : " Aviso: " + oui.Warning);
+            string text = $"Concluido: {found.Count} equipamentos ({viaPing} responderam ao ping, {onlyArp} so por ARP).";
+
+            // Salvar no inventario. Se falhar, o resultado do scan continua valido na tela.
+            try
+            {
+                var observed = found.Select(h => new ObservedHost(
+                    h.Address.ToString(), h.Mac, h.Vendor, h.Confidence, h.PingAlive, h.RoundTripMs)).ToList();
+                var saved = await AppServices.Inventory.SaveScanAsync(networkKey, observed);
+                text += $" Inventario: {saved.Added} novos, {saved.Updated} atualizados, {saved.MarkedOffline} marcados offline.";
+            }
+            catch (Exception ex)
+            {
+                text += " Nao foi possivel salvar no inventario: " + ex.Message;
+            }
+
+            if (oui.Warning is not null) text += " Aviso: " + oui.Warning;
+            StatusText.Text = text;
         }
         catch (OperationCanceledException)
         {
             running = false;
-            StatusText.Text = "Cancelado.";
+            StatusText.Text = "Cancelado. Nada foi salvo no inventario.";
         }
         finally
         {
