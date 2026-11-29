@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Nexus.Core.Monitoring;
 using Nexus.Infrastructure.Persistence;
 
@@ -26,8 +27,8 @@ public partial class MonitoringView : UserControl, IRefreshableView
             finally { NowButton.IsEnabled = true; }
         };
 
-        MonitorServices.Host.CycleCompleted += () => _ = RefreshAsync();
-        MonitorServices.Host.StateChanged += UpdateStatus;
+        MonitorServices.Host.CycleCompleted += () => Dispatcher.UIThread.Post(async () => await RefreshAsync());
+        MonitorServices.Host.StateChanged += () => Dispatcher.UIThread.Post(UpdateStatus);
     }
 
     public async Task RefreshAsync()

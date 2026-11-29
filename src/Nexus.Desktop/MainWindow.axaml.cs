@@ -25,8 +25,7 @@ public partial class MainWindow : Window
         Register(NavDashboard, () => new DashboardView());
         Register(NavInventory, () => new InventoryView());
         Register(NavDiscovery, () => new DiscoveryView());
-        Register(NavMonitoring, () => new PlaceholderView("Monitoramento",
-            "O monitoramento contínuo (verificar sozinho se cada equipamento continua online e registrar o histórico) é o próximo passo do projeto."));
+        Register(NavMonitoring, () => new MonitoringView());
         Register(NavReports, () => new PlaceholderView("Relatórios",
             "Os relatórios do inventário e do histórico serão criados depois do monitoramento."));
         Register(NavSettings, () => new PlaceholderView("Configurações",
@@ -89,4 +88,3 @@ public partial class MainWindow : Window
         NetDot.Fill = net ? NexusTheme.Green : NexusTheme.Red;
     }
 }
-
