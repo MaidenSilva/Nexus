@@ -16,6 +16,7 @@ public partial class DashboardView : UserControl, IRefreshableView
 {
     private readonly DeviceTable _table = new();
     private readonly DonutChart _donut = new();
+    private readonly ActivityChart _activity = new(); // <-- ADICIONADO
     private IReadOnlyList<InventoryItem> _items = Array.Empty<InventoryItem>();
 
     public DashboardView()
@@ -24,6 +25,9 @@ public partial class DashboardView : UserControl, IRefreshableView
 
         TableHost.Content = _table;
         DonutHost.Content = _donut;
+        ActivityHost.Content = _activity; // <-- ADICIONADO
+        MonitorServices.Host.CycleCompleted += () => _ = RefreshAsync(); // <-- ADICIONADO
+
         _table.EditRequested += async item =>
         {
             if (await DeviceEditWindow.ShowAsync(this, item)) await RefreshAsync();
@@ -48,6 +52,7 @@ public partial class DashboardView : UserControl, IRefreshableView
         UpdateCards();
         UpdateManufacturers();
         _table.SetItems(DeviceTable.Filter(_items, SearchBox.Text));
+        await UpdateActivityAsync(); // <-- ADICIONADO (no lugar certo)
     }
 
     private void UpdateCards()
@@ -127,4 +132,20 @@ public partial class DashboardView : UserControl, IRefreshableView
     }
 
     private static int Percent(int part, int total) => total == 0 ? 0 : (int)Math.Round(100.0 * part / total);
+
+    // <-- MÉTODO ADICIONADO NO LUGAR CORRETO (final da classe)
+    private async Task UpdateActivityAsync()
+    {
+        var to = DateTime.UtcNow;
+        var from = to.AddHours(-1);
+        try
+        {
+            var points = await MonitorServices.Service.GetActivityAsync(TimeSpan.FromHours(1));
+            _activity.SetData(points, from, to);
+        }
+        catch (Exception)
+        {
+            _activity.SetData(Array.Empty<ActivityPoint>(), from, to);
+        }
+    }
 }
