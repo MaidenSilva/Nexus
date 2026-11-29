@@ -52,4 +52,6 @@ public sealed class NexusDbContext : DbContext
             e.HasIndex(x => new { x.NetworkId, x.IpAddress });
         });
     }
+    public Microsoft.EntityFrameworkCore.DbSet<Nexus.Core.Devices.DeviceCapability> DeviceCapabilities { get; set; }
+    public Microsoft.EntityFrameworkCore.DbSet<Nexus.Core.Operations.Intervention> Interventions { get; set; }
 }

@@ -36,3 +36,4 @@ public sealed class Device
     public DateTimeOffset? LastSeen { get; set; }
     public List<string> Capabilities { get; } = new();
 }
+
